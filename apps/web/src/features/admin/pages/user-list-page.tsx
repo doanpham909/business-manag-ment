@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import * as Yup from 'yup'
+import { useEmployeeOptions } from '@/shared/api/option-queries'
 import { usePermission } from '@/shared/auth/auth-store'
 import { ConfirmAction } from '@/shared/components/confirm-action'
 import { FormDrawer } from '@/shared/components/form-drawer'
@@ -24,10 +25,19 @@ interface UserFormValues {
   email: string
   phone: string
   password: string
+  employeeId: string | null
   assignments: UserAssignment[]
 }
 
-const emptyForm: UserFormValues = { username: '', fullName: '', email: '', phone: '', password: '', assignments: [] }
+const emptyForm: UserFormValues = {
+  username: '',
+  fullName: '',
+  email: '',
+  phone: '',
+  password: '',
+  employeeId: null,
+  assignments: []
+}
 
 const baseSchema = {
   fullName: Yup.string().trim().required('Vui lòng nhập họ tên.').max(200, 'Tối đa 200 ký tự.'),
@@ -81,11 +91,18 @@ export default function UserListPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.users })
 
   const editing = editingId ? detail.data : undefined
+  const employeeOptions = useEmployeeOptions()
   const fields: FormField[] = [
     ...(editing ? [] : [{ name: 'username', label: 'Tên đăng nhập', required: true }]),
     { name: 'fullName', label: 'Họ tên', required: true },
     { name: 'email', label: 'Email' },
     { name: 'phone', label: 'Điện thoại' },
+    {
+      name: 'employeeId',
+      label: 'Nhân viên liên kết (công ty đang làm việc)',
+      type: 'select',
+      options: employeeOptions
+    },
     ...(editing ? [] : [{ name: 'password', label: 'Mật khẩu', type: 'password' as const, required: true }])
   ]
   const formOpen = creating || (!!editingId && !!editing)
@@ -154,13 +171,27 @@ export default function UserListPage() {
         width={640}
         title={editing ? `Sửa người dùng ${editing.username}` : 'Thêm người dùng'}
         initialValues={
-          editing ? { ...emptyForm, ...editing, email: editing.email ?? '', phone: editing.phone ?? '' } : emptyForm
+          editing
+            ? {
+                ...emptyForm,
+                ...editing,
+                email: editing.email ?? '',
+                phone: editing.phone ?? '',
+                employeeId: editing.employeeId ?? null
+              }
+            : emptyForm
         }
         validationSchema={editing ? editSchema : createSchema}
         fields={fields}
         onClose={closeForm}
-        onSubmit={async ({ username, password, fullName, email, phone, assignments }) => {
-          const body = { fullName, email: email || null, phone: phone || null, assignments }
+        onSubmit={async ({ username, password, fullName, email, phone, employeeId, assignments }) => {
+          const body = {
+            fullName,
+            email: email || null,
+            phone: phone || null,
+            employeeId: employeeId || null,
+            assignments
+          }
           if (editing) await userApi.update(editing.id, { ...body, version: editing.version })
           else await userApi.create({ ...body, username, password })
           await refresh()

@@ -11,6 +11,11 @@ export const ROUTE_PATHS = {
   adminAuditLogs: '/quan-tri/nhat-ky',
   hrm: '/nhan-su',
   hrmDepartments: '/nhan-su/co-cau-to-chuc',
+  hrmEmployees: '/nhan-su/nhan-vien',
+  hrmEmployeeNew: '/nhan-su/nhan-vien/them-moi',
+  hrmEmployeeDetail: '/nhan-su/nhan-vien/:id',
+  hrmEmployeeEdit: '/nhan-su/nhan-vien/:id/sua',
+  hrmPositions: '/nhan-su/vi-tri',
   inventory: '/kho',
   accounting: '/ke-toan',
   projects: '/du-an'

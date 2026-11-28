@@ -8,10 +8,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import * as Yup from 'yup'
-import { useCatalogOptions, useDepartmentOptions } from '@/shared/api/option-queries'
+import { useCatalogOptions, useDepartmentOptions, useEmployeeOptions } from '@/shared/api/option-queries'
 import { usePermission } from '@/shared/auth/auth-store'
 import { ConfirmAction } from '@/shared/components/confirm-action'
 import { FormDrawer } from '@/shared/components/form-drawer'
+import { ImportExportButtons } from '@/shared/components/import-export-buttons'
 import type { FormField } from '@/shared/components/form-field-control'
 import { PageContainer } from '@/shared/components/page-container'
 import { ResourceTable } from '@/shared/components/resource-table'
@@ -23,7 +24,6 @@ const schema = Yup.object({
   code: Yup.string().trim().required('Vui lòng nhập mã dự án.').max(50, 'Tối đa 50 ký tự.'),
   name: Yup.string().trim().required('Vui lòng nhập tên dự án.').max(255, 'Tối đa 255 ký tự.'),
   location: Yup.string().nullable().max(500, 'Tối đa 500 ký tự.'),
-  managerName: Yup.string().nullable().max(200, 'Tối đa 200 ký tự.'),
   endDate: Yup.string()
     .nullable()
     .test('end-after-start', 'Ngày kết thúc không được trước ngày bắt đầu.', function check(value) {
@@ -43,7 +43,7 @@ const emptyForm = {
   constructionTypeCode: null as string | null,
   location: '',
   departmentId: null as string | null,
-  managerName: '',
+  managerEmployeeId: null as string | null,
   startDate: null as string | null,
   endDate: null as string | null,
   description: ''
@@ -58,6 +58,7 @@ export default function ProjectListPage() {
   const projectTypes = useCatalogOptions('project-type')
   const constructionTypes = useCatalogOptions('construction-type')
   const departments = useDepartmentOptions()
+  const employees = useEmployeeOptions()
   const parents = useQuery({
     queryKey: [...projectKeys.all, 'options'],
     queryFn: () => projectApi.list({ pageIndex: 1, pageSize: 100 })
@@ -110,7 +111,7 @@ export default function ProjectListPage() {
     { name: 'projectTypeCode', label: 'Loại dự án', type: 'select', options: projectTypes },
     { name: 'constructionTypeCode', label: 'Loại công trình', type: 'select', options: constructionTypes },
     { name: 'departmentId', label: 'Đơn vị phụ trách', type: 'select', options: departments },
-    { name: 'managerName', label: 'Người phụ trách' },
+    { name: 'managerEmployeeId', label: 'Người phụ trách', type: 'select', options: employees },
     { name: 'location', label: 'Địa điểm' },
     { name: 'startDate', label: 'Ngày bắt đầu', type: 'date' },
     { name: 'endDate', label: 'Ngày kết thúc dự kiến', type: 'date' },
@@ -121,11 +122,20 @@ export default function ProjectListPage() {
     <PageContainer
       title='Danh mục dự án'
       actions={
-        canCreate && (
-          <PrimaryButtonComponent icon={<Plus size={16} />} onClick={() => setEditing('new')}>
-            Thêm dự án
-          </PrimaryButtonComponent>
-        )
+        <div className='flex flex-wrap gap-2'>
+          <ImportExportButtons
+            basePath='/v1/projects/projects'
+            fileName='du-an'
+            canImport={usePermission('projects.project.import')}
+            canExport={usePermission('projects.project.export')}
+            onImported={refresh}
+          />
+          {canCreate && (
+            <PrimaryButtonComponent icon={<Plus size={16} />} onClick={() => setEditing('new')}>
+              Thêm dự án
+            </PrimaryButtonComponent>
+          )}
+        </div>
       }
     >
       <ResourceTable
@@ -188,7 +198,7 @@ export default function ProjectListPage() {
             constructionTypeCode: values.constructionTypeCode || null,
             location: values.location || null,
             departmentId: values.departmentId || null,
-            managerName: values.managerName || null,
+            managerEmployeeId: values.managerEmployeeId || null,
             startDate: values.startDate || null,
             endDate: values.endDate || null,
             description: values.description || null

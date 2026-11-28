@@ -14,6 +14,40 @@ export const hrmRoutes: AppRoute[] = [
         title: 'Cơ cấu tổ chức',
         permission: 'hrm.department.view',
         page: () => import('./pages/department-page')
+      },
+      {
+        path: ROUTE_PATHS.hrmEmployees,
+        title: 'Nhân viên',
+        permission: 'hrm.employee.view',
+        page: () => import('./pages/employee-list-page'),
+        children: [
+          {
+            path: ROUTE_PATHS.hrmEmployeeNew,
+            title: 'Thêm nhân viên',
+            hideInMenu: true,
+            permission: 'hrm.employee.create',
+            page: () => import('./pages/employee-form-page')
+          },
+          {
+            path: ROUTE_PATHS.hrmEmployeeEdit,
+            title: 'Sửa hồ sơ',
+            hideInMenu: true,
+            permission: 'hrm.employee.update',
+            page: () => import('./pages/employee-form-page')
+          },
+          {
+            path: ROUTE_PATHS.hrmEmployeeDetail,
+            title: 'Chi tiết nhân viên',
+            hideInMenu: true,
+            page: () => import('./pages/employee-detail-page')
+          }
+        ]
+      },
+      {
+        path: ROUTE_PATHS.hrmPositions,
+        title: 'Vị trí và chức danh',
+        permission: 'hrm.position.view',
+        page: () => import('./pages/position-list-page')
       }
     ]
   }

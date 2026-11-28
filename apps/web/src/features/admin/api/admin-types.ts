@@ -19,12 +19,15 @@ export type UserStatus = 'Active' | 'Locked'
 export interface UserAssignment {
   companyId: string
   roleIds: string[]
+  /** Dự án được gán tại công ty đó (phạm vi dữ liệu "dự án được gán") */
+  projectIds?: string[]
 }
 
 export interface UserInput {
   fullName: string
   email?: string | null
   phone?: string | null
+  employeeId?: string | null
   assignments: UserAssignment[]
 }
 

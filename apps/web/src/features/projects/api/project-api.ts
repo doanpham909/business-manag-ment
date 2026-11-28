@@ -11,6 +11,7 @@ export interface ProjectInput {
   constructionTypeCode?: string | null
   location?: string | null
   departmentId?: string | null
+  managerEmployeeId?: string | null
   managerName?: string | null
   startDate?: string | null
   endDate?: string | null
