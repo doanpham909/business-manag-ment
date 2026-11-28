@@ -22,6 +22,7 @@ public sealed class Project : EventEntityAuditBase<Guid>, IAggregateRoot, ICompa
     public string? ConstructionTypeCode { get; private set; }
     public string? Location { get; private set; }
     public Guid? DepartmentId { get; private set; }
+    public Guid? ManagerEmployeeId { get; private set; }
     public string? ManagerName { get; private set; }
     public DateOnly? StartDate { get; private set; }
     public DateOnly? EndDate { get; private set; }
@@ -43,7 +44,7 @@ public sealed class Project : EventEntityAuditBase<Guid>, IAggregateRoot, ICompa
 
     /// <summary>Sao chép: toàn bộ thông tin dự án trừ mã (DEC-021); dự án mới ở trạng thái Đang thực hiện.</summary>
     public Project Copy(string newCode) => Create(newCode, new ProjectInfo(
-        Name, ParentProjectId, ProjectTypeCode, ConstructionTypeCode, Location, DepartmentId, ManagerName,
+        Name, ParentProjectId, ProjectTypeCode, ConstructionTypeCode, Location, DepartmentId, ManagerEmployeeId, ManagerName,
         StartDate, EndDate, Description));
 
     public void Update(ProjectInfo info)
@@ -58,6 +59,7 @@ public sealed class Project : EventEntityAuditBase<Guid>, IAggregateRoot, ICompa
         ConstructionTypeCode = info.ConstructionTypeCode?.Trim();
         Location = info.Location?.Trim();
         DepartmentId = info.DepartmentId;
+        ManagerEmployeeId = info.ManagerEmployeeId;
         ManagerName = info.ManagerName?.Trim();
         StartDate = info.StartDate;
         EndDate = info.EndDate;
@@ -74,7 +76,7 @@ public sealed class Project : EventEntityAuditBase<Guid>, IAggregateRoot, ICompa
 /// <summary>Thông tin chung của dự án (mọi trường trừ mã và trạng thái).</summary>
 public sealed record ProjectInfo(
     string Name, Guid? ParentProjectId, string? ProjectTypeCode, string? ConstructionTypeCode, string? Location,
-    Guid? DepartmentId, string? ManagerName, DateOnly? StartDate, DateOnly? EndDate, string? Description);
+    Guid? DepartmentId, Guid? ManagerEmployeeId, string? ManagerName, DateOnly? StartDate, DateOnly? EndDate, string? Description);
 
 public enum ProjectStatus
 {

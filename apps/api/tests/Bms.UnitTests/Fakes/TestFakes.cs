@@ -38,6 +38,8 @@ internal sealed class FakeCurrentUser(Guid? userId) : ICurrentUser
     public Guid? UserId { get; } = userId;
 
     public bool IsAuthenticated => UserId.HasValue;
+
+    public bool HasPermission(string permission) => false;
 }
 
 /// <summary>UnitOfWork đếm số lần SaveChanges.</summary>

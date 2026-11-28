@@ -22,6 +22,7 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <PackageVersion Include="ClosedXML" Version="0.105.0" />
   </ItemGroup>
   <ItemGroup Label="Testing">
     <!-- Không dùng FluentAssertions v8+ (license thương mại) — dùng xunit Assert -->

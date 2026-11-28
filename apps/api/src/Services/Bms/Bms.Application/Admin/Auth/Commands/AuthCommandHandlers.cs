@@ -17,7 +17,7 @@ internal static class UserLoader
 }
 
 internal sealed class LoginCommandHandler(
-    IRepositoryBase<User, Guid> users, IPasswordHasher hasher, AuthSessionService sessions)
+    IRepositoryBase<User, Guid> users, IPasswordHasher hasher, AuthSessionService sessions, TimeProvider timeProvider)
     : ICommandHandler<LoginCommand, AuthSession>
 {
     public async Task<Result<AuthSession>> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -27,7 +27,7 @@ internal sealed class LoginCommandHandler(
 
         if (user is null || !hasher.Verify(user.PasswordHash, request.Password))
             throw new InvalidCredentialsException();
-        if (user.Status == UserStatus.Locked)
+        if (user.IsLockedOn(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime)))
             throw new UserLockedException();
 
         var companies = await sessions.GetCompaniesAsync(user, cancellationToken);
@@ -50,7 +50,7 @@ internal sealed class SelectCompanyCommandHandler(
         var userId = currentUser.UserId ?? throw new InvalidRefreshTokenException();
         var user = await UserLoader.WithAccess(users).SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
                    ?? throw new InvalidRefreshTokenException();
-        if (user.Status == UserStatus.Locked)
+        if (user.IsLockedOn(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime)))
             throw new UserLockedException();
 
         var companies = await sessions.GetCompaniesAsync(user, cancellationToken);
@@ -91,7 +91,7 @@ internal sealed class RefreshSessionCommandHandler(
             throw new InvalidRefreshTokenException();
 
         var user = await UserLoader.WithAccess(users).SingleOrDefaultAsync(u => u.Id == token.UserId, cancellationToken);
-        if (user is null || user.Status == UserStatus.Locked)
+        if (user is null || user.IsLockedOn(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime)))
             throw new InvalidRefreshTokenException();
 
         token.Revoke(now);

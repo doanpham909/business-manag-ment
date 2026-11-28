@@ -22,5 +22,8 @@ public sealed class CompanyAccessDeniedException()
 public sealed class AllCompaniesAccessDeniedException()
     : AccessDeniedException("Bạn không có quyền xem chế độ Tất cả công ty.");
 
+public sealed class EmployeeAlreadyLinkedException()
+    : ConflictException("Nhân viên này đã liên kết với một tài khoản khác.");
+
 public sealed class LastTenantAdminException()
     : ConflictException("Không được khóa hoặc gỡ quyền của quản trị cuối cùng.");

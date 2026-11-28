@@ -22,6 +22,11 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(AssemblyReference.Assembly, includeInternalTypes: true);
         services.AddScoped<Admin.Auth.AuthSessionService>();
         services.AddScoped<Admin.Users.UserAdminGuard>();
+        services.AddScoped<Admin.Users.UserEmployeeLinkGuard>();
+        services.AddScoped<Authorization.DataScopeService>();
+        services.AddScoped<Hrm.Employees.EmployeeReferenceGuard>();
+        services.AddScoped<Hrm.Departments.DepartmentEmployeeGuard>();
+        services.AddScoped<Common.Attachments.AttachmentOwnerGuard>();
         return services;
     }
 }

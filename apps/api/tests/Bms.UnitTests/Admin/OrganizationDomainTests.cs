@@ -7,7 +7,7 @@ namespace Bms.UnitTests.Admin;
 public sealed class OrganizationDomainTests
 {
     private static ProjectInfo Info(string name = "Dự án", DateOnly? start = null, DateOnly? end = null) =>
-        new(name, null, "DAUTU", "DANDUNG", "Hà Nội", null, "Người A", start, end, "Mô tả");
+        new(name, null, "DAUTU", "DANDUNG", "Hà Nội", null, null, "Người A", start, end, "Mô tả");
 
     [Fact]
     public void Department_MoveUnderItsDescendant_ThrowsBusinessRuleException()

@@ -116,10 +116,10 @@ public static class DevelopmentSeeder
         var site = Stamp(Department.Create("BCH01", "Ban chỉ huy công trường Tòa A", board, "CONGTRUONG", 3));
 
         var tower = Stamp(Project.Create("DA-TOA-A", new ProjectInfo("Tòa nhà văn phòng A", null, "DAUTU", "DANDUNG",
-            "Hà Nội", site.Id, "Đặng Văn Chỉ Huy", new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), null)));
+            "Hà Nội", site.Id, null, "Đặng Văn Chỉ Huy", new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), null)));
         Stamp(Project.Create("DA-TOA-A-GT1", new ProjectInfo("Gói thầu móng cọc", tower.Id, "THAUPHU", "DANDUNG",
-            "Hà Nội", site.Id, "Đặng Văn Chỉ Huy", new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 30), null)));
+            "Hà Nội", site.Id, null, "Đặng Văn Chỉ Huy", new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 30), null)));
         Stamp(Project.Create("DA-NM-B", new ProjectInfo("Nhà máy B", null, "DAUTU", "CONGNGHIEP",
-            "Bắc Ninh", null, null, new DateOnly(2026, 3, 1), new DateOnly(2027, 6, 30), null)));
+            "Bắc Ninh", null, null, null, new DateOnly(2026, 3, 1), new DateOnly(2027, 6, 30), null)));
     }
 }

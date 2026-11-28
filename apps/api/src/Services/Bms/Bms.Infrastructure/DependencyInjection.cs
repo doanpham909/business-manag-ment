@@ -29,6 +29,8 @@ public static class DependencyInjection
 
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        services.AddSingleton<IExcelService, Files.ClosedXmlExcelService>();
+        services.AddSingleton<IFileStorage, Files.LocalFileStorage>();
 
         AddJwtAuthentication(services, configuration, environment);
         return services;

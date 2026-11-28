@@ -13,11 +13,11 @@ namespace Bms.Application.Admin.Users;
 
 public sealed record CreateUserCommand(
     string Username, string FullName, string? Email, string? Phone, string Password,
-    IReadOnlyList<UserCompanyAssignment> Assignments) : ICommand<Guid>;
+    IReadOnlyList<UserCompanyAssignment> Assignments, Guid? EmployeeId = null) : ICommand<Guid>;
 
 public sealed record UpdateUserCommand(
     Guid Id, string FullName, string? Email, string? Phone,
-    IReadOnlyList<UserCompanyAssignment> Assignments, uint? Version) : ICommand;
+    IReadOnlyList<UserCompanyAssignment> Assignments, uint? Version, Guid? EmployeeId = null) : ICommand;
 
 public sealed record SetUserLockedCommand(Guid Id, bool Locked) : ICommand;
 
@@ -40,6 +40,43 @@ internal sealed class UserAdminGuard(
             throw new LastTenantAdminException();
     }
 
+    /// <summary>
+    /// Nhân viên nghỉ việc: tài khoản liên kết tự khóa vào ngày hiệu lực (DEC-018, DEC-019). Quản trị cuối cùng
+    /// thì không khóa. Ngày đã tới → thu hồi phiên ngay.
+    /// </summary>
+    public async Task ScheduleLockForEmployeeAsync(Guid employeeId, DateOnly effectiveFrom, CancellationToken ct)
+    {
+        var linked = await users.FindAllTracking(u => u.EmployeeId == employeeId, u => u.RoleAssignments).ToListAsync(ct);
+        foreach (var user in linked)
+        {
+            if (await IsLastAdminAsync(user, ct))
+                continue;
+            user.ScheduleAutoLock(effectiveFrom);
+            if (effectiveFrom <= DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
+                await RevokeSessionsAsync(user.Id, ct);
+        }
+    }
+
+    /// <summary>Nhân viên đi làm lại: huỷ lịch tự khóa (tài khoản đã bị quản trị khóa thì vẫn giữ khóa).</summary>
+    public async Task CancelLockForEmployeeAsync(Guid employeeId, CancellationToken ct)
+    {
+        var linked = await users.FindAllTracking(u => u.EmployeeId == employeeId && u.AutoLockOn != null).ToListAsync(ct);
+        linked.ForEach(u => u.ScheduleAutoLock(null));
+    }
+
+    private async Task<bool> IsLastAdminAsync(User user, CancellationToken ct)
+    {
+        try
+        {
+            await EnsureNotLastAdminAsync(user, ct);
+            return false;
+        }
+        catch (LastTenantAdminException)
+        {
+            return true;
+        }
+    }
+
     public async Task RevokeSessionsAsync(Guid userId, CancellationToken ct)
     {
         var now = timeProvider.GetUtcNow();
@@ -48,7 +85,17 @@ internal sealed class UserAdminGuard(
     }
 }
 
-internal sealed class CreateUserCommandHandler(IRepositoryBase<User, Guid> users, IPasswordHasher hasher)
+/// <summary>Một nhân viên liên kết tối đa một tài khoản.</summary>
+internal sealed class UserEmployeeLinkGuard(IRepositoryBase<User, Guid> users)
+{
+    public async Task EnsureFreeAsync(Guid? employeeId, Guid? exceptUserId, CancellationToken ct)
+    {
+        if (employeeId is { } id && await users.FindAll(u => u.EmployeeId == id && u.Id != exceptUserId).AnyAsync(ct))
+            throw new EmployeeAlreadyLinkedException();
+    }
+}
+
+internal sealed class CreateUserCommandHandler(IRepositoryBase<User, Guid> users, IPasswordHasher hasher, UserEmployeeLinkGuard linkGuard)
     : ICommandHandler<CreateUserCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken ct)
@@ -60,6 +107,8 @@ internal sealed class CreateUserCommandHandler(IRepositoryBase<User, Guid> users
 
         var user = User.Create(username, request.FullName, request.Email, request.Phone, hasher.Hash(request.Password));
         ApplyAssignments(user, request.Assignments);
+        await linkGuard.EnsureFreeAsync(request.EmployeeId, null, ct);
+        user.LinkEmployee(request.EmployeeId);
         await users.AddAsync(user, ct);
         return user.Id;
     }
@@ -68,16 +117,20 @@ internal sealed class CreateUserCommandHandler(IRepositoryBase<User, Guid> users
     {
         user.SetCompanyAccess(assignments.Select(a => a.CompanyId));
         foreach (var assignment in assignments)
+        {
             user.SetRoles(assignment.CompanyId, assignment.RoleIds);
+            user.SetProjects(assignment.CompanyId, assignment.ProjectIds ?? []);
+        }
     }
 }
 
-internal sealed class UpdateUserCommandHandler(IRepositoryBase<User, Guid> users, IRepositoryBase<Role, Guid> roles)
+internal sealed class UpdateUserCommandHandler(
+    IRepositoryBase<User, Guid> users, IRepositoryBase<Role, Guid> roles, UserEmployeeLinkGuard linkGuard)
     : ICommandHandler<UpdateUserCommand>
 {
     public async Task<Result> Handle(UpdateUserCommand request, CancellationToken ct)
     {
-        var user = await users.FindByIdAsync(request.Id, ct, u => u.CompanyAccesses, u => u.RoleAssignments)
+        var user = await users.FindByIdAsync(request.Id, ct, u => u.CompanyAccesses, u => u.RoleAssignments, u => u.ProjectAccesses)
                    ?? throw new UserNotFoundException(request.Id);
         user.EnsureVersion(request.Version);
 
@@ -95,6 +148,12 @@ internal sealed class UpdateUserCommandHandler(IRepositoryBase<User, Guid> users
 
         user.Update(request.FullName, request.Email, request.Phone);
         CreateUserCommandHandler.ApplyAssignments(user, request.Assignments);
+        if (request.EmployeeId != user.EmployeeId)
+        {
+            await linkGuard.EnsureFreeAsync(request.EmployeeId, user.Id, ct);
+            user.LinkEmployee(request.EmployeeId);
+        }
+
         return Result.Success();
     }
 }

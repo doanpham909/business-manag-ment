@@ -15,6 +15,7 @@ public sealed class User : EventEntityAuditBase<Guid>, IAggregateRoot, ITenantEn
 
     private readonly List<UserCompanyAccess> _companyAccesses = [];
     private readonly List<UserRoleAssignment> _roleAssignments = [];
+    private readonly List<UserProjectAccess> _projectAccesses = [];
 
     public Guid TenantId { get; private set; }
     public string Username { get; private set; } = string.Empty;
@@ -32,6 +33,10 @@ public sealed class User : EventEntityAuditBase<Guid>, IAggregateRoot, ITenantEn
 
     public IReadOnlyCollection<UserCompanyAccess> CompanyAccesses => _companyAccesses.AsReadOnly();
     public IReadOnlyCollection<UserRoleAssignment> RoleAssignments => _roleAssignments.AsReadOnly();
+    public IReadOnlyCollection<UserProjectAccess> ProjectAccesses => _projectAccesses.AsReadOnly();
+
+    /// <summary>Ngày tài khoản tự khóa do nhân viên liên kết nghỉ việc (DEC-018). Không cần job nền: kiểm tra khi đăng nhập / làm mới phiên.</summary>
+    public DateOnly? AutoLockOn { get; private set; }
 
     private User() { }
 
@@ -63,7 +68,16 @@ public sealed class User : EventEntityAuditBase<Guid>, IAggregateRoot, ITenantEn
 
     public void Lock() => Status = UserStatus.Locked;
 
-    public void Unlock() => Status = UserStatus.Active;
+    public void Unlock()
+    {
+        Status = UserStatus.Active;
+        AutoLockOn = null;
+    }
+
+    public void ScheduleAutoLock(DateOnly? date) => AutoLockOn = date;
+
+    /// <summary>Bị khóa tại ngày cho trước: do quản trị khóa hoặc đã tới ngày tự khóa.</summary>
+    public bool IsLockedOn(DateOnly today) => Status == UserStatus.Locked || AutoLockOn <= today;
 
     public void LinkEmployee(Guid? employeeId) => EmployeeId = employeeId;
 
@@ -73,6 +87,7 @@ public sealed class User : EventEntityAuditBase<Guid>, IAggregateRoot, ITenantEn
         var ids = companyIds.Distinct().ToHashSet();
         _companyAccesses.RemoveAll(a => !ids.Contains(a.CompanyId));
         _roleAssignments.RemoveAll(r => !ids.Contains(r.CompanyId));
+        _projectAccesses.RemoveAll(p => !ids.Contains(p.CompanyId));
         foreach (var id in ids.Where(id => _companyAccesses.All(a => a.CompanyId != id)))
             _companyAccesses.Add(UserCompanyAccess.Create(Id, id));
     }
@@ -83,6 +98,14 @@ public sealed class User : EventEntityAuditBase<Guid>, IAggregateRoot, ITenantEn
         CheckRule(new UserMustHaveCompanyAccessRule(this, companyId));
         _roleAssignments.RemoveAll(r => r.CompanyId == companyId);
         _roleAssignments.AddRange(roleIds.Distinct().Select(roleId => UserRoleAssignment.Create(Id, companyId, roleId)));
+    }
+
+    /// <summary>Thay các dự án được gán tại một công ty (phạm vi dữ liệu "dự án được gán").</summary>
+    public void SetProjects(Guid companyId, IEnumerable<Guid> projectIds)
+    {
+        CheckRule(new UserMustHaveCompanyAccessRule(this, companyId));
+        _projectAccesses.RemoveAll(p => p.CompanyId == companyId);
+        _projectAccesses.AddRange(projectIds.Distinct().Select(id => UserProjectAccess.Create(Id, companyId, id)));
     }
 
     public bool CanAccess(Guid companyId) => _companyAccesses.Any(a => a.CompanyId == companyId);
@@ -109,6 +132,18 @@ public sealed class UserRoleAssignment : EntityBase<Guid>
 
     internal static UserRoleAssignment Create(Guid userId, Guid companyId, Guid roleId) =>
         new() { Id = Guid.CreateVersion7(), UserId = userId, CompanyId = companyId, RoleId = roleId };
+}
+
+public sealed class UserProjectAccess : EntityBase<Guid>
+{
+    public Guid UserId { get; private set; }
+    public Guid CompanyId { get; private set; }
+    public Guid ProjectId { get; private set; }
+
+    private UserProjectAccess() { }
+
+    internal static UserProjectAccess Create(Guid userId, Guid companyId, Guid projectId) =>
+        new() { Id = Guid.CreateVersion7(), UserId = userId, CompanyId = companyId, ProjectId = projectId };
 }
 
 public enum UserStatus

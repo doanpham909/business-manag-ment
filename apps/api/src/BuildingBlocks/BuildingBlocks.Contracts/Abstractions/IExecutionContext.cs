@@ -6,6 +6,9 @@ public interface ICurrentUser
     Guid? UserId { get; }
 
     bool IsAuthenticated { get; }
+
+    /// <summary>Token hiện tại có mã quyền này không. Dùng cho logic trong handler (vd. che trường nhạy cảm).</summary>
+    bool HasPermission(string permission);
 }
 
 /// <summary>

@@ -62,7 +62,10 @@ try
     app.UseAuthorization();
 
     if (app.Environment.IsDevelopment())
+    {
         await app.MigrateAndSeedDevelopmentDataAsync();
+        await app.SeedDevelopmentHrmAsync();
+    }
 
     app.MapAppHealthEndpoint("/health");
     app.MapControllers();

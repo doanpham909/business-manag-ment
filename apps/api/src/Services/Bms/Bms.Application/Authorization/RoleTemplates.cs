@@ -99,7 +99,7 @@ public static class RoleTemplates
                 ["inventory.material-request"] = "V", ["inventory.purchase"] = "VCUSE", ["inventory.receipt"] = "V",
                 ["inventory.issue"] = "V", ["inventory.transfer"] = "V", ["inventory.stock"] = "VE",
                 ["inventory.stocktake"] = "V", ["projects.project"] = "V",
-            }, new Dictionary<string, DataScope> { ["inventory"] = DataScope.Project, ["accounting"] = DataScope.Own }),
+            }, new Dictionary<string, DataScope> { ["inventory"] = DataScope.Project, ["projects"] = DataScope.Project, ["accounting"] = DataScope.Own }),
         new("storekeeper", "Thủ kho", "Nhập, xuất, chuyển kho, kiểm kê.",
             new Dictionary<string, string>
             {
@@ -108,7 +108,7 @@ public static class RoleTemplates
                 ["inventory.material-request"] = "V", ["inventory.receipt"] = "VCUAE", ["inventory.issue"] = "VCUAE",
                 ["inventory.transfer"] = "VCUSA", ["inventory.stock"] = "VE", ["inventory.stocktake"] = "VCUIS",
                 ["projects.project"] = "V",
-            }, new Dictionary<string, DataScope> { ["inventory"] = DataScope.Project, ["accounting"] = DataScope.Own }),
+            }, new Dictionary<string, DataScope> { ["inventory"] = DataScope.Project, ["projects"] = DataScope.Project, ["accounting"] = DataScope.Own }),
         new("project_manager", "Ban điều hành dự án", "Quản lý dữ liệu của dự án được gán.",
             new Dictionary<string, string>
             {

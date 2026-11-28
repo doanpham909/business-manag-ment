@@ -55,6 +55,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasMany(x => x.RoleAssignments).WithOne().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.CompanyAccesses).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation(x => x.RoleAssignments).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(x => x.ProjectAccesses).WithOne().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(x => x.ProjectAccesses).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -74,6 +76,15 @@ internal sealed class UserRoleAssignmentConfiguration : IEntityTypeConfiguration
         builder.ToTable(TableNames.UserRoleAssignments, TableNames.AdminSchema);
         builder.HasIndex(x => new { x.UserId, x.CompanyId, x.RoleId }).IsUnique();
         builder.HasIndex(x => x.RoleId);
+    }
+}
+
+internal sealed class UserProjectAccessConfiguration : IEntityTypeConfiguration<UserProjectAccess>
+{
+    public void Configure(EntityTypeBuilder<UserProjectAccess> builder)
+    {
+        builder.ToTable(TableNames.UserProjectAccesses, TableNames.AdminSchema);
+        builder.HasIndex(x => new { x.UserId, x.CompanyId, x.ProjectId }).IsUnique();
     }
 }
 

@@ -1,4 +1,5 @@
 using Bms.Domain.Hrm.Departments;
+using Bms.Domain.Hrm.Employees;
 using BuildingBlocks.Contracts.Messaging;
 using BuildingBlocks.Contracts.Persistence;
 using BuildingBlocks.Shared.Results;
@@ -7,16 +8,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bms.Application.Hrm.Departments;
 
-public static class HrmPermissions
-{
-    public const string DepartmentView = "hrm.department.view";
-    public const string DepartmentCreate = "hrm.department.create";
-    public const string DepartmentUpdate = "hrm.department.update";
-    public const string DepartmentDelete = "hrm.department.delete";
-}
-
 public sealed record DepartmentResponse(
     Guid Id, string Code, string Name, Guid? ParentId, string? TypeCode, int SortOrder, bool IsActive, uint Version);
+
+/// <summary>Đơn vị còn nhân viên có phân công đang hoặc sắp hiệu lực.</summary>
+internal sealed class DepartmentEmployeeGuard(IRepositoryBase<Employee, Guid> employees, TimeProvider timeProvider)
+{
+    public async Task EnsureNoEmployeesAsync(Guid departmentId, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        if (await employees.FindAll().AnyAsync(e => e.Assignments.Any(a =>
+                a.DepartmentId == departmentId && (a.EffectiveTo == null || a.EffectiveTo >= today)), ct))
+            throw new DepartmentHasEmployeesException();
+    }
+}
 
 /// <summary>Toàn bộ đơn vị của công ty (FE dựng cây từ ParentId).</summary>
 public sealed record GetDepartmentsQuery(bool ActiveOnly = false) : IQuery<IReadOnlyList<DepartmentResponse>>;
@@ -102,18 +107,25 @@ internal sealed class UpdateDepartmentCommandHandler(IRepositoryBase<Department,
     }
 }
 
-internal sealed class SetDepartmentActiveCommandHandler(IRepositoryBase<Department, Guid> departments)
+internal sealed class SetDepartmentActiveCommandHandler(IRepositoryBase<Department, Guid> departments, DepartmentEmployeeGuard guard)
     : ICommandHandler<SetDepartmentActiveCommand>
 {
     public async Task<Result> Handle(SetDepartmentActiveCommand request, CancellationToken ct)
     {
         var department = await departments.FindByIdAsync(request.Id, ct) ?? throw new DepartmentNotFoundException(request.Id);
+        if (!request.IsActive)
+        {
+            await guard.EnsureNoEmployeesAsync(request.Id, ct);
+            if (await departments.FindAll(d => d.ParentId == request.Id && d.IsActive).AnyAsync(ct))
+                throw new DepartmentHasChildrenException();
+        }
+
         department.SetActive(request.IsActive);
         return Result.Success();
     }
 }
 
-internal sealed class DeleteDepartmentCommandHandler(IRepositoryBase<Department, Guid> departments)
+internal sealed class DeleteDepartmentCommandHandler(IRepositoryBase<Department, Guid> departments, DepartmentEmployeeGuard guard)
     : ICommandHandler<DeleteDepartmentCommand>
 {
     public async Task<Result> Handle(DeleteDepartmentCommand request, CancellationToken ct)
@@ -121,6 +133,7 @@ internal sealed class DeleteDepartmentCommandHandler(IRepositoryBase<Department,
         var department = await departments.FindByIdAsync(request.Id, ct) ?? throw new DepartmentNotFoundException(request.Id);
         if (await departments.FindAll(d => d.ParentId == request.Id).AnyAsync(ct))
             throw new DepartmentHasChildrenException();
+        await guard.EnsureNoEmployeesAsync(request.Id, ct);
 
         departments.Remove(department);
         return Result.Success();

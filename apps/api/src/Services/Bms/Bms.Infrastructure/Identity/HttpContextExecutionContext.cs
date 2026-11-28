@@ -15,6 +15,9 @@ internal sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : IC
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated ?? false;
 
+    public bool HasPermission(string permission) =>
+        IsAuthenticated && Principal!.HasClaim(ClaimNames.Permission, permission);
+
     public Guid? UserId =>
         IsAuthenticated
             ? ClaimParser.ParseGuid(Principal!, ClaimNames.Subject, ClaimTypes.NameIdentifier)
