@@ -3,7 +3,8 @@
   "private": true,
   "description": "Hệ thống quản lý doanh nghiệp (multi-tenant) — tooling dùng chung cho repo",
   "scripts": {
-    "prepare": "git config core.hooksPath .husky"
+    "prepare": "git config core.hooksPath .husky",
+    "dev": "npm --prefix apps/web run dev"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
